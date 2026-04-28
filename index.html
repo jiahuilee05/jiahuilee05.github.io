@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>ChemNomen · 有機化學</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<style>
+/* ════════════════════════════════════════════
+   ROOT TOKENS
+════════════════════════════════════════════ */
+:root{
+  --bg:          #060910;
+  --bg1:         #0d1117;
+  --bg2:         #161b27;
+  --bg3:         #1e2535;
+  --glass:       rgba(255,255,255,0.04);
+  --glass2:      rgba(255,255,255,0.07);
+  --border:      rgba(255,255,255,0.08);
+  --border2:     rgba(255,255,255,0.12);
+  --lime:        #a3e635;
+  --lime2:       #d9f99d;
+  --lime-dim:    rgba(163,230,53,0.12);
+  --lime-glow:   rgba(163,230,53,0.25);
+  --violet:      #a78bfa;
+  --violet-dim:  rgba(167,139,250,0.12);
+  --amber:       #fbbf24;
+  --sky:         #38bdf8;
+  --text:        #f1f5f9;
+  --text2:       #94a3b8;
+  --text3:       #475569;
+  --tab-h:       72px;
+  --safe-top:    env(safe-area-inset-top, 0px);
+  --safe-bot:    env(safe-area-inset-bottom, 0px);
+  --r:           16px;
+  --r2:          12px;
+  --ease:        cubic-bezier(.4,0,.2,1);
+  --spring:      cubic-bezier(.34,1.56,.64,1);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{
+  height:100%;width:100%;
+  overflow:hidden;
+  overscroll-behavior:none;
+  background:var(--bg);
+}
+body{
+  font-family:'DM Sans',sans-serif;
+  color:var(--text);
+  font-size:16px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+::-webkit-scrollbar{display:none}
+*{scrollbar-width:none}
+
+/* ════════════════════════════════════════════
+   APP SHELL
+════════════════════════════════════════════ */
+#app{
+  height:100dvh;
+  display:flex;flex-direction:column;
+  position:relative;
+  overflow:hidden;
+  background:var(--bg);
+}
+
+/* Mesh gradient bg */
+#app::before{
+  content:'';
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 600px 500px at 80% 10%, rgba(163,230,53,.07) 0%, transparent 70%),
+    radial-gradient(ellipse 500px 400px at 10% 80%, rgba(167,139,250,.07) 0%, transparent 70%),
+    radial-gradient(ellipse 400px 300px at 50% 50%, rgba(56,189,248,.04) 0%, transparent 70%);
+}
+
+/* ════════════════════════════════════════════
+   STATUS BAR PLACEHOLDER
+════════════════════════════════════════════ */
+.status-bar{
+  height:calc(var(--safe-top) + 44px);
+  min-height:44px;
+  background:rgba(6,9,16,.92);
+  backdrop-filter:blur(20px);
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding:0 20px 8px;
+  flex-shrink:0;
+  position:relative;z-index:100;
+  border-bottom:1px solid var(--border);
+}
+.sb-time{
+  font-family:'DM Mono',monospace;
+  font-size:.75rem;font-weight:400;
+  color:var(--text2);letter-spacing:.05em;
+}
+.sb-icons{display:flex;align-items:center;gap:6px}
+.sb-icon{font-size:.7rem;color:var(--text2)}
+
+/* ════════════════════════════════════════════
+   SCROLL CONTENT AREA
+════════════════════════════════════════════ */
+.screen-area{
+  flex:1;overflow:hidden;
+  position:relative;z-index:1;
+}
+.screen{
+  height:100%;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+}
+
+/* ════════════════════════════════════════════
+   PAGE TRANSITIONS
+════════════════════════════════════════════ */
+.slide-enter-active,.slide-leave-active{
+  transition:transform .35s var(--ease),opacity .35s var(--ease);
+  position:absolute;inset:0;
+}
+.slide-enter-from{transform:translateX(100%);opacity:0}
+.slide-leave-to{transform:translateX(-60%);opacity:0}
+
+.pop-enter-active{
+  transition:transform .38s var(--spring),opacity .3s var(--ease);
+}
+.pop-enter-from{transform:scale(.92) translateY(20px);opacity:0}
+
+/* ════════════════════════════════════════════
+   BOTTOM TAB BAR
+════════════════════════════════════════════ */
+.tab-bar{
+  height:calc(var(--tab-h) + var(--safe-bot));
+  padding-bottom:var(--safe-bot);
+  background:rgba(13,17,23,.92);
+  backdrop-filter:blur(30px) saturate(180%);
+  border-top:1px solid var(--border);
+  display:flex;align-items:stretch;
+  flex-shrink:0;
+  position:relative;z-index:100;
+}
+.tab-btn{
+  flex:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;
+  background:none;border:none;cursor:pointer;
+  padding:8px 4px;
+  position:relative;
+  transition:transform .2s var(--spring);
+  -webkit-user-select:none;user-select:none;
+}
+.tab-btn:active{transform:scale(.9)}
+.tab-icon{
+  font-size:1.35rem;
+  transition:transform .3s var(--spring),filter .3s;
+  line-height:1;
+}
+.tab-btn.active .tab-icon{
+  transform:translateY(-2px) scale(1.1);
+  filter:drop-shadow(0 0 8px var(--lime));
+}
+.tab-label{
+  font-size:.62rem;font-weight:500;
+  letter-spacing:.05em;
+  color:var(--text3);
+  transition:color .2s;
+  white-space:nowrap;
+}
+.tab-btn.active .tab-label{color:var(--lime)}
+.tab-dot{
+  position:absolute;top:6px;
+  width:5px;height:5px;border-radius:50%;
+  background:var(--lime);
+  box-shadow:0 0 6px var(--lime-glow);
+  opacity:0;transition:opacity .2s;
+}
+.tab-btn.active .tab-dot{opacity:1}
+
+/* ════════════════════════════════════════════
+   ▌ HOME SCREEN
+════════════════════════════════════════════ */
+.home-screen{padding:0 0 24px}
+
+/* App header */
+.app-header{
+  padding:24px 20px 20px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.app-greeting{
+  font-size:.8rem;color:var(--text3);
+  font-weight:300;letter-spacing:.03em;
+}
+.app-title{
+  font-family:'Syne',sans-serif;
+  font-size:1.6rem;font-weight:800;
+  color:var(--text);letter-spacing:-.02em;
+  margin-top:2px;
+}
+.app-title span{color:var(--lime)}
+.avatar{
+  width:42px;height:42px;border-radius:50%;
+  background:linear-gradient(135deg,var(--lime),var(--sky));
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;font-weight:700;
+  color:#0d1117;
+  flex-shrink:0;
+}
+
+/* Hero card */
+.hero-card{
+  margin:0 20px 24px;
+  border-radius:var(--r);
+  background:linear-gradient(135deg, #131d12 0%, #1a2516 40%, #0f1a24 100%);
+  border:1px solid rgba(163,230,53,.2);
+  padding:28px 24px;
+  position:relative;overflow:hidden;
+}
+.hero-card::before{
+  content:'';position:absolute;
+  right:-60px;top:-60px;
+  width:200px;height:200px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(163,230,53,.15),transparent 70%);
+  pointer-events:none;
+}
+.hero-label{
+  font-family:'DM Mono',monospace;
+  font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--lime);margin-bottom:.75rem;
+  display:flex;align-items:center;gap:.5rem;
+}
+.hero-label::before{content:'';width:20px;height:1px;background:var(--lime)}
+.hero-h{
+  font-family:'Syne',sans-serif;
+  font-size:1.55rem;font-weight:800;
+  color:#fff;line-height:1.2;
+  letter-spacing:-.02em;margin-bottom:.75rem;
+}
+.hero-h em{font-style:italic;color:var(--lime)}
+.hero-sub{font-size:.83rem;color:rgba(241,245,249,.55);line-height:1.6;margin-bottom:1.5rem}
+.hero-cta{
+  display:inline-flex;align-items:center;gap:.5rem;
+  background:var(--lime);color:#060910;
+  font-weight:600;font-size:.82rem;letter-spacing:.04em;
+  padding:.65rem 1.4rem;border-radius:50px;
+  border:none;cursor:pointer;
+  transition:transform .2s var(--spring),box-shadow .2s;
+}
+.hero-cta:active{transform:scale(.95)}
+.hero-cta:hover{box-shadow:0 8px 24px rgba(163,230,53,.3)}
+
+/* Quick stats */
+.section-label{
+  font-family:'Syne',sans-serif;
+  font-size:.72rem;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--text3);
+  padding:0 20px;margin-bottom:12px;
+}
+.stats-row{
+  display:flex;gap:12px;
+  padding:0 20px;
+  overflow-x:auto;
+  padding-bottom:4px;
+}
+.stat-pill{
+  flex-shrink:0;
+  background:var(--glass2);
+  border:1px solid var(--border);
+  border-radius:50px;
+  padding:.6rem 1.2rem;
+  display:flex;align-items:center;gap:.6rem;
+}
+.stat-pill .num{
+  font-family:'Syne',monospace;
+  font-size:1.1rem;font-weight:700;
+  color:var(--lime);
+}
+.stat-pill .lbl{font-size:.72rem;color:var(--text2);white-space:nowrap}
+
+/* Featured section */
+.section-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;margin-bottom:12px;margin-top:24px;
+}
+.see-all{
+  font-size:.75rem;color:var(--lime);
+  background:none;border:none;cursor:pointer;
+  font-family:'DM Sans',sans-serif;
+}
+
+/* Horizontal scroll cards */
+.h-scroll{
+  display:flex;gap:12px;
+  padding:0 20px;
+  overflow-x:auto;
+  padding-bottom:8px;
+}
+.h-scroll::-webkit-scrollbar{display:none}
+
+.feat-card{
+  flex-shrink:0;width:180px;
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--r2);
+  padding:1.1rem;
+  cursor:pointer;
+  transition:transform .2s var(--spring),box-shadow .2s;
+  position:relative;overflow:hidden;
+}
+.feat-card::after{
+  content:'';position:absolute;
+  bottom:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--lime),var(--violet));
+  transform:scaleX(0);transform-origin:left;
+  transition:transform .3s var(--ease);
+}
+.feat-card:active{transform:scale(.97)}
+.feat-card:hover::after,.feat-card:active::after{transform:scaleX(1)}
+.feat-emoji{font-size:1.6rem;margin-bottom:.6rem;display:block}
+.feat-name{
+  font-family:'Syne',sans-serif;
+  font-size:.9rem;font-weight:700;color:#fff;
+  margin-bottom:.3rem;
+}
+.feat-sub{font-size:.72rem;color:var(--text3);line-height:1.4}
+
+/* Recent topics */
+.topic-list{padding:0 20px;display:flex;flex-direction:column;gap:10px}
+.topic-item{
+  background:var(--glass);
+  border:1px solid var(--border);
+  border-radius:var(--r2);
+  padding:14px 16px;
+  display:flex;align-items:center;gap:14px;
+  cursor:pointer;
+  transition:background .2s,transform .2s var(--spring);
+}
+.topic-item:active{background:var(--glass2);transform:scale(.99)}
+.topic-badge{
+  width:40px;height:40px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;flex-shrink:0;
+}
+.topic-text{flex:1}
+.topic-name{
+  font-family:'Syne',sans-serif;
+  font-size:.88rem;font-weight:700;color:var(--text);
+}
+.topic-src{font-size:.7rem;color:var(--text3);margin-top:2px}
+.topic-arrow{color:var(--text3);font-size:.85rem}
+
+/* ════════════════════════════════════════════
+   ▌ LEARN SCREEN (chemistry list)
+════════════════════════════════════════════ */
+.screen-header{
+  padding:24px 20px 16px;
+  position:sticky;top:0;z-index:10;
+  background:rgba(6,9,16,.9);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.sh-title{
+  font-family:'Syne',sans-serif;
+  font-size:1.4rem;font-weight:800;
+  color:#fff;letter-spacing:-.02em;
+}
+.sh-sub{font-size:.8rem;color:var(--text3);margin-top:3px}
+
+.search-bar{
+  margin:16px 20px 0;
+  display:flex;align-items:center;gap:10px;
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:50px;
+  padding:.65rem 1.1rem;
+  transition:border-color .2s;
+}
+.search-bar:focus-within{border-color:rgba(163,230,53,.4)}
+.search-icon{font-size:.9rem;color:var(--text3)}
+.search-bar input{
+  flex:1;background:none;border:none;outline:none;
+  color:var(--text);font-family:'DM Sans',sans-serif;
+  font-size:.88rem;
+}
+.search-bar input::placeholder{color:var(--text3)}
+
+.learn-list{padding:16px 20px 24px;display:flex;flex-direction:column;gap:10px}
+.learn-card{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:16px;
+  cursor:pointer;
+  display:flex;align-items:center;gap:14px;
+  transition:background .2s,border-color .25s,transform .2s var(--spring);
+  position:relative;overflow:hidden;
+}
+.learn-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;
+  width:3px;background:var(--lime);
+  transform:scaleY(0);transform-origin:bottom;
+  transition:transform .3s var(--ease);
+}
+.learn-card:active{background:var(--bg3);transform:scale(.99)}
+.learn-card:hover::before,.learn-card:active::before{transform:scaleY(1)}
+
+.lc-num{
+  font-family:'DM Mono',monospace;
+  font-size:.62rem;color:var(--text3);
+  flex-shrink:0;width:22px;
+}
+.lc-icon{
+  width:44px;height:44px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;flex-shrink:0;
+}
+.lc-body{flex:1;min-width:0}
+.lc-title{
+  font-family:'Syne',sans-serif;
+  font-size:.95rem;font-weight:700;
+  color:var(--text);margin-bottom:2px;
+}
+.lc-src{font-size:.7rem;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc-chip{
+  font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--lime);background:var(--lime-dim);
+  border:1px solid rgba(163,230,53,.2);
+  padding:.2rem .5rem;border-radius:50px;
+  flex-shrink:0;
+}
+
+/* ════════════════════════════════════════════
+   ▌ NOM SCREEN (nomenclature list)
+════════════════════════════════════════════ */
+.nom-screen-list{padding:16px 20px 24px;display:flex;flex-direction:column;gap:12px}
+.nom-sc-card{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:18px;
+  cursor:pointer;
+  transition:border-color .25s,transform .2s var(--spring),box-shadow .25s;
+  position:relative;overflow:hidden;
+}
+.nom-sc-card:active{transform:scale(.99);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.nom-sc-card:hover{border-color:rgba(163,230,53,.3);box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.nom-sc-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+.nom-sc-icon{
+  width:48px;height:48px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;flex-shrink:0;
+}
+.nom-sc-info{flex:1}
+.nom-sc-badge{
+  font-family:'DM Mono',monospace;
+  font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--violet);background:var(--violet-dim);
+  border:1px solid rgba(167,139,250,.2);
+  padding:.2rem .55rem;border-radius:50px;
+  display:inline-block;margin-bottom:.4rem;
+}
+.nom-sc-title{
+  font-family:'Syne',sans-serif;
+  font-size:1rem;font-weight:800;
+  color:#fff;margin-bottom:.15rem;
+}
+.nom-sc-en{font-size:.7rem;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:.05em}
+.nom-sc-desc{font-size:.82rem;color:var(--text2);line-height:1.65}
+.nom-sc-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.nm-tag{
+  font-size:.62rem;color:var(--sky);
+  background:rgba(56,189,248,.08);
+  border:1px solid rgba(56,189,248,.15);
+  padding:.2rem .55rem;border-radius:50px;
+  font-family:'DM Mono',monospace;letter-spacing:.05em;
+}
+
+/* ════════════════════════════════════════════
+   ▌ DETAIL SCREEN
+════════════════════════════════════════════ */
+.detail-screen{padding-bottom:24px}
+.detail-nav{
+  padding:16px 20px;
+  display:flex;align-items:center;gap:12px;
+  position:sticky;top:0;z-index:10;
+  background:rgba(6,9,16,.9);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.back-circle{
+  width:38px;height:38px;border-radius:50%;
+  background:var(--glass2);border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;cursor:pointer;
+  flex-shrink:0;
+  transition:background .2s,transform .2s var(--spring);
+}
+.back-circle:active{transform:scale(.9);background:var(--border)}
+.det-nav-text{flex:1;min-width:0}
+.det-nav-title{
+  font-family:'Syne',sans-serif;
+  font-size:.95rem;font-weight:800;
+  color:#fff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.det-nav-sub{font-size:.7rem;color:var(--text3);font-family:'DM Mono',monospace}
+
+.detail-hero{
+  margin:20px;
+  background:linear-gradient(135deg,var(--bg2),var(--bg3));
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:24px;
+  position:relative;overflow:hidden;
+}
+.detail-hero::after{
+  content:'';position:absolute;
+  right:-30px;bottom:-30px;
+  width:120px;height:120px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(163,230,53,.1),transparent 70%);
+}
+.dh-kicker{
+  font-family:'DM Mono',monospace;
+  font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--lime);margin-bottom:.6rem;
+  display:flex;align-items:center;gap:.4rem;
+}
+.dh-kicker::before{content:'';width:16px;height:1px;background:var(--lime)}
+.dh-title{
+  font-family:'Syne',sans-serif;
+  font-size:1.9rem;font-weight:800;
+  color:#fff;line-height:1.15;
+  letter-spacing:-.02em;margin-bottom:.3rem;
+}
+.dh-sub{
+  font-family:'DM Mono',monospace;
+  font-size:.75rem;color:var(--text3);
+  letter-spacing:.06em;font-style:italic;
+}
+
+.det-tag-row{display:flex;flex-wrap:wrap;gap:6px;padding:0 20px;margin:16px 0}
+.det-tag{
+  font-size:.65rem;letter-spacing:.08em;
+  color:var(--lime);background:var(--lime-dim);
+  border:1px solid rgba(163,230,53,.2);
+  padding:.25rem .65rem;border-radius:50px;
+  font-family:'DM Mono',monospace;
+}
+
+.det-content{padding:0 20px}
+.det-content p{font-size:.9rem;color:var(--text2);line-height:1.85;margin-bottom:1.1rem}
+.det-content h3{
+  font-family:'Syne',sans-serif;
+  font-size:1.05rem;font-weight:700;color:#fff;
+  margin:2rem 0 .7rem;
+  display:flex;align-items:center;gap:.5rem;
+}
+.det-content h3::before{
+  content:'';display:block;
+  width:16px;height:2px;
+  background:linear-gradient(90deg,var(--lime),var(--violet));
+  border-radius:2px;
+  flex-shrink:0;
+}
+.det-content ul{padding-left:1.2rem;margin-bottom:1.1rem}
+.det-content ul li{
+  font-size:.9rem;color:var(--text2);
+  margin-bottom:.4rem;line-height:1.7;
+  padding-left:.3rem;
+}
+.det-content ul li::marker{color:var(--lime)}
+.callout{
+  background:rgba(163,230,53,.06);
+  border-left:2px solid var(--lime);
+  border-radius:0 var(--r2) var(--r2) 0;
+  padding:12px 14px;
+  margin:1rem 0;
+  font-style:italic;
+  font-size:.87rem;
+  color:var(--text);
+}
+.code-block{
+  background:#0a0f0d;
+  border:1px solid rgba(163,230,53,.15);
+  border-radius:var(--r2);
+  padding:14px;margin:1rem 0;
+  font-family:'DM Mono',monospace;
+  font-size:.75rem;color:var(--lime2);
+  line-height:1.9;overflow-x:auto;
+}
+
+/* ════════════════════════════════════════════
+   ▌ CONTACT SCREEN
+════════════════════════════════════════════ */
+.contact-screen{padding:0 20px 32px}
+.contact-hero-img{
+  width:100%;height:160px;
+  background:linear-gradient(135deg,#0d1f0d,#0f1a2a),
+    url('https://images.unsplash.com/photo-1603126857599-f6e157fa2fe6?w=800&q=80') center/cover;
+  background-blend-mode:multiply;
+  border-radius:var(--r);
+  margin:20px 0 0;
+  display:flex;align-items:flex-end;padding:20px;
+  position:relative;overflow:hidden;
+}
+.contact-hero-img::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(6,9,16,.9),transparent);
+}
+.chi-text{position:relative;z-index:2}
+.chi-text h2{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;color:#fff}
+.chi-text p{font-size:.75rem;color:rgba(255,255,255,.5);font-family:'DM Mono',monospace}
+
+.info-cards{display:flex;flex-direction:column;gap:10px;margin:16px 0}
+.info-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--r2);padding:14px 16px;
+  display:flex;align-items:center;gap:14px;
+}
+.ic-icon{
+  width:40px;height:40px;border-radius:10px;
+  background:var(--lime-dim);border:1px solid rgba(163,230,53,.2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;flex-shrink:0;
+}
+.ic-label{font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--lime);margin-bottom:3px;font-family:'DM Mono',monospace}
+.ic-val{font-size:.85rem;color:var(--text2);line-height:1.5}
+
+.form-section{margin-top:20px}
+.form-title{
+  font-family:'Syne',sans-serif;
+  font-size:1.1rem;font-weight:800;color:#fff;
+  margin-bottom:4px;
+}
+.form-sub{font-size:.78rem;color:var(--text3);margin-bottom:16px}
+.field{margin-bottom:14px}
+.field label{
+  display:block;
+  font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--text3);margin-bottom:6px;
+  font-family:'DM Mono',monospace;
+}
+.field input,.field textarea,.field select{
+  width:100%;
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--r2);
+  padding:.8rem 1rem;
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;font-size:.9rem;
+  outline:none;
+  transition:border-color .2s,box-shadow .2s;
+  -webkit-appearance:none;appearance:none;
+}
+.field input:focus,.field textarea:focus,.field select:focus{
+  border-color:rgba(163,230,53,.5);
+  box-shadow:0 0 0 3px rgba(163,230,53,.08);
+}
+.field textarea{resize:none;height:110px;line-height:1.6}
+.field select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%23a3e635' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;
+  background-size:12px;padding-right:2.5rem;
+}
+.field select option{background:var(--bg1)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.submit-btn{
+  width:100%;padding:1rem;
+  background:var(--lime);color:#060910;
+  font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;
+  letter-spacing:.06em;border:none;border-radius:50px;
+  cursor:pointer;
+  transition:transform .2s var(--spring),box-shadow .2s,opacity .2s;
+  margin-top:4px;
+}
+.submit-btn:active{transform:scale(.97);opacity:.9}
+.submit-btn:hover{box-shadow:0 8px 24px rgba(163,230,53,.3)}
+.success-toast{
+  margin-top:12px;padding:12px 16px;
+  background:rgba(163,230,53,.1);
+  border:1px solid rgba(163,230,53,.25);
+  border-radius:var(--r2);
+  color:var(--lime);font-size:.85rem;
+  text-align:center;
+  animation:fadeUp .4s var(--ease) both;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ════════════════════════════════════════════
+   FLOATING RIPPLE ON TAP
+════════════════════════════════════════════ */
+.ripple{
+  position:fixed;
+  border-radius:50%;
+  pointer-events:none;
+  background:rgba(163,230,53,.18);
+  z-index:9998;
+  animation:rippleOut .5s var(--ease) forwards;
+}
+@keyframes rippleOut{
+  from{width:0px;height:0px;opacity:1;transform:translate(-50%,-50%)}
+  to{width:80px;height:80px;opacity:0;transform:translate(-50%,-50%)}
+}
+
+/* ════════════════════════════════════════════
+   RESPONSIVE: desktop center frame
+════════════════════════════════════════════ */
+@media(min-width:520px){
+  body{
+    display:flex;align-items:center;justify-content:center;
+    background:#000;
+    height:100vh;
+  }
+  #app{
+    width:390px;
+    height:844px;
+    border-radius:44px;
+    overflow:hidden;
+    box-shadow:0 0 0 1px rgba(255,255,255,.1),0 40px 100px rgba(0,0,0,.8);
+  }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <span class="sb-time" id="clock">9:41</span>
+    <div class="sb-icons">
+      <span class="sb-icon">▲▲▲</span>
+      <span class="sb-icon">WiFi</span>
+      <span class="sb-icon">🔋</span>
+    </div>
+  </div>
+
+  <!-- SCREENS -->
+  <div class="screen-area">
+    <transition name="slide" mode="out-in">
+
+      <!-- ══ HOME ══ -->
+      <div class="screen" v-if="tab==='home'&&!detail" key="home">
+        <div class="home-screen">
+          <div class="app-header">
+            <div>
+              <p class="app-greeting">今天學點化學吧</p>
+              <h1 class="app-title">Chem<span>Nomen</span></h1>
+            </div>
+            <div class="avatar">CH</div>
+          </div>
+
+          <div class="hero-card">
+            <p class="hero-label">今日推薦</p>
+            <h2 class="hero-h">探索<em>有機化學</em><br>命名的世界</h2>
+            <p class="hero-sub">從 IUPAC 命名法到官能團識別，系統掌握有機化學的語言邏輯。</p>
+            <button class="hero-cta" @click="tab='learn'">開始學習 →</button>
+          </div>
+
+          <p class="section-label">數據概覽</p>
+          <div class="stats-row">
+            <div class="stat-pill"><span class="num">10</span><span class="lbl">化學概念</span></div>
+            <div class="stat-pill"><span class="num">8</span><span class="lbl">命名系統</span></div>
+            <div class="stat-pill"><span class="num">1M+</span><span class="lbl">已知有機物</span></div>
+            <div class="stat-pill"><span class="num">1919</span><span class="lbl">IUPAC 成立</span></div>
+          </div>
+
+          <div class="section-row">
+            <p class="section-label" style="padding:0;margin:0">熱門命名法</p>
+            <button class="see-all" @click="tab='nom'">查看全部</button>
+          </div>
+          <div class="h-scroll">
+            <div class="feat-card" v-for="n in noms.slice(0,5)" :key="n.id" @click="openDetail(n,'nom')">
+              <span class="feat-emoji">{{n.icon}}</span>
+              <p class="feat-name">{{n.title}}</p>
+              <p class="feat-sub">{{n.en}}</p>
+            </div>
+          </div>
+
+          <div class="section-row">
+            <p class="section-label" style="padding:0;margin:0">基礎概念</p>
+            <button class="see-all" @click="tab='learn'">查看全部</button>
+          </div>
+          <div class="topic-list">
+            <div class="topic-item" v-for="c in concepts.slice(0,4)" :key="c.id" @click="openDetail(c,'learn')">
+              <div class="topic-badge" :style="{background:c.bg}">{{c.icon}}</div>
+              <div class="topic-text">
+                <p class="topic-name">{{c.title}}</p>
+                <p class="topic-src">{{c.proposer}}</p>
+              </div>
+              <span class="topic-arrow">›</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ LEARN ══ -->
+      <div class="screen" v-else-if="tab==='learn'&&!detail" key="learn">
+        <div class="screen-header">
+          <p class="sh-title">認識化學</p>
+          <p class="sh-sub">{{filtered.length}} 個基礎概念</p>
+          <div class="search-bar">
+            <span class="search-icon">🔍</span>
+            <input type="text" v-model="q" placeholder="搜尋概念…"/>
+          </div>
+        </div>
+        <div class="learn-list">
+          <div class="learn-card" v-for="(c,i) in filtered" :key="c.id" @click="openDetail(c,'learn')">
+            <span class="lc-num">{{String(i+1).padStart(2,'0')}}</span>
+            <div class="lc-icon" :style="{background:c.bg}">{{c.icon}}</div>
+            <div class="lc-body">
+              <p class="lc-title">{{c.title}}</p>
+              <p class="lc-src">{{c.proposer}}</p>
+            </div>
+            <span class="lc-chip">{{c.field}}</span>
+          </div>
+          <div v-if="filtered.length===0" style="text-align:center;padding:40px;color:var(--text3);font-size:.85rem">
+            找不到「{{q}}」相關概念
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ NOM ══ -->
+      <div class="screen" v-else-if="tab==='nom'&&!detail" key="nom">
+        <div class="screen-header">
+          <p class="sh-title">命名法</p>
+          <p class="sh-sub">有機化學 · 8 種命名系統</p>
+        </div>
+        <div class="nom-screen-list">
+          <div class="nom-sc-card" v-for="n in noms" :key="n.id" @click="openDetail(n,'nom')">
+            <div class="nom-sc-top">
+              <div class="nom-sc-icon" :style="{background:n.bg}">{{n.icon}}</div>
+              <div class="nom-sc-info">
+                <span class="nom-sc-badge">{{n.badge}}</span>
+                <p class="nom-sc-title">{{n.title}}</p>
+                <p class="nom-sc-en">{{n.en}}</p>
+              </div>
+            </div>
+            <p class="nom-sc-desc">{{n.brief}}</p>
+            <div class="nom-sc-tags">
+              <span class="nm-tag" v-for="t in n.tags.slice(0,3)" :key="t">{{t}}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ CONTACT ══ -->
+      <div class="screen" v-else-if="tab==='contact'&&!detail" key="contact">
+        <div class="screen-header">
+          <p class="sh-title">聯絡我們</p>
+          <p class="sh-sub">歡迎詢問課程與合作</p>
+        </div>
+        <div class="contact-screen">
+          <div class="contact-hero-img">
+            <div class="chi-text">
+              <h2>與我們連結</h2>
+              <p>ORGCHEM.EDU.TW</p>
+            </div>
+          </div>
+          <div class="info-cards">
+            <div class="info-card">
+              <div class="ic-icon">📍</div>
+              <div><p class="ic-label">地址</p><p class="ic-val">台北市大安區和平東路二段 106 號 5F</p></div>
+            </div>
+            <div class="info-card">
+              <div class="ic-icon">📞</div>
+              <div><p class="ic-label">電話</p><p class="ic-val">+886-2-2737-6688<br>週一至週五 09:00–18:00</p></div>
+            </div>
+            <div class="info-card">
+              <div class="ic-icon">✉️</div>
+              <div><p class="ic-label">Email</p><p class="ic-val">hello@orgchem.edu.tw</p></div>
+            </div>
+          </div>
+          <div class="form-section">
+            <p class="form-title">傳送訊息</p>
+            <p class="form-sub">填妥後我們將於 1–2 個工作日回覆</p>
+            <div class="form-row">
+              <div class="field"><label>姓名 *</label><input type="text" v-model="form.name" placeholder="您的姓名"/></div>
+              <div class="field"><label>信箱 *</label><input type="email" v-model="form.email" placeholder="email@…"/></div>
+            </div>
+            <div class="field">
+              <label>主旨</label>
+              <select v-model="form.sub">
+                <option value="">請選擇</option>
+                <option>課程諮詢</option><option>合作提案</option><option>錯誤回報</option><option>其他</option>
+              </select>
+            </div>
+            <div class="field"><label>訊息 *</label><textarea v-model="form.msg" placeholder="請描述您的問題…"></textarea></div>
+            <button class="submit-btn" @click="send">送出訊息 ✓</button>
+            <div v-if="sent" class="success-toast">✓ 訊息已送出！我們將盡快回覆您。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ DETAIL ══ -->
+      <div class="screen" v-else-if="detail" key="detail">
+        <div class="detail-screen">
+          <div class="detail-nav">
+            <div class="back-circle" @click="closeDetail">‹</div>
+            <div class="det-nav-text">
+              <p class="det-nav-title">{{detail.title}}</p>
+              <p class="det-nav-sub">{{detail.titleEn || detail.en}}</p>
+            </div>
+          </div>
+          <div class="detail-hero">
+            <p class="dh-kicker">{{detail.field || detail.badge}}</p>
+            <h2 class="dh-title">{{detail.title}}</h2>
+            <p class="dh-sub">{{detail.titleEn || detail.en}}</p>
+          </div>
+          <div class="det-tag-row" v-if="detail.tags">
+            <span class="det-tag" v-for="t in detail.tags" :key="t">{{t}}</span>
+          </div>
+          <div class="det-content" v-html="detail.body"></div>
+        </div>
+      </div>
+
+    </transition>
+  </div>
+
+  <!-- BOTTOM TAB BAR -->
+  <div class="tab-bar">
+    <button class="tab-btn" :class="{active:tab==='home'&&!detail}" @click="goTab('home')">
+      <span class="tab-dot"></span>
+      <span class="tab-icon">🏠</span>
+      <span class="tab-label">首頁</span>
+    </button>
+    <button class="tab-btn" :class="{active:tab==='learn'&&!detail}" @click="goTab('learn')">
+      <span class="tab-dot"></span>
+      <span class="tab-icon">⚗️</span>
+      <span class="tab-label">認識化學</span>
+    </button>
+    <button class="tab-btn" :class="{active:tab==='nom'&&!detail}" @click="goTab('nom')">
+      <span class="tab-dot"></span>
+      <span class="tab-icon">🔬</span>
+      <span class="tab-label">命名法</span>
+    </button>
+    <button class="tab-btn" :class="{active:tab==='contact'&&!detail}" @click="goTab('contact')">
+      <span class="tab-dot"></span>
+      <span class="tab-icon">✉️</span>
+      <span class="tab-label">聯絡</span>
+    </button>
+  </div>
+
+</div>
+
+<script>
+const { createApp, ref, computed } = Vue;
+
+createApp({
+  setup(){
+    const tab = ref('home');
+    const detail = ref(null);
+    const prevTab = ref('home');
+    const q = ref('');
+    const form = ref({name:'',email:'',sub:'',msg:''});
+    const sent = ref(false);
+
+    // Clock
+    function tick(){
+      const d=new Date();
+      const el=document.getElementById('clock');
+      if(el) el.textContent=d.getHours()+':'+(String(d.getMinutes()).padStart(2,'0'));
+    }
+    tick(); setInterval(tick,10000);
+
+    // Ripple effect
+    document.addEventListener('click',e=>{
+      const r=document.createElement('div');
+      r.className='ripple';
+      r.style.left=e.clientX+'px';r.style.top=e.clientY+'px';
+      document.body.appendChild(r);
+      setTimeout(()=>r.remove(),500);
+    });
+
+    function goTab(t){ detail.value=null; tab.value=t; q.value=''; }
+    function openDetail(item,from){ prevTab.value=from; detail.value=item; }
+    function closeDetail(){ detail.value=null; }
+    function send(){ sent.value=true; setTimeout(()=>sent.value=false,4000); }
+
+    const filtered = computed(()=>{
+      if(!q.value) return concepts;
+      const s=q.value.toLowerCase();
+      return concepts.filter(c=>c.title.includes(s)||c.brief.includes(s)||c.proposer.toLowerCase().includes(s));
+    });
+
+    /* ─── DATA ─── */
+    const concepts = [
+      {
+        id:'atom',icon:'⚛️',bg:'rgba(163,230,53,.12)',
+        title:'原子',titleEn:'Atom',
+        proposer:'John Dalton · 1803',brief:'構成物質最小且具化學性質的基本單位，由質子、中子與電子組成。',field:'基礎粒子',
+        tags:['質子','中子','電子','原子序','同位素'],
+        body:`<p>原子（Atom）一詞源自希臘語，意為「不可分割」。現代原子理論由英國化學家約翰·道耳頓於 1803 年建立，1897 年湯姆森發現電子，1911 年拉塞福提出核模型，1913 年波耳建立量子軌域模型。</p>
+<div class="callout">「所有物質均由不可再分割的微粒——原子——所構成；同一元素的原子在質量和性質上完全相同。」——道耳頓原子論</div>
+<h3>原子組成</h3><ul><li><strong>質子</strong>：帶 +1 電荷，在原子核內，數量 = 原子序 Z</li><li><strong>中子</strong>：電中性，在原子核內，穩定核結構</li><li><strong>電子</strong>：帶 −1 電荷，在核外軌域，決定化學性質</li></ul>
+<h3>質量數公式</h3>
+<div class="code-block">A = Z + N
+碳-12：A=12，Z=6，N=6
+碳-14：A=14，Z=6，N=8（放射性）</div>
+<h3>有機化學的地位</h3><p>碳原子（Z=6）最外層有 4 個價電子，可形成 4 個共價鍵，構建出無數有機分子。這種四價特性使碳成為地球上化學多樣性的基礎。</p>`
+      },
+      {
+        id:'molecule',icon:'🔗',bg:'rgba(56,189,248,.12)',
+        title:'分子',titleEn:'Molecule',
+        proposer:'Avogadro · 1811',brief:'由兩個或多個原子以共價鍵結合的電中性粒子，是保有化學性質的最小單位。',field:'物質結構',
+        tags:['共價鍵','亞佛加厥數','VSEPR','分子式','結構式'],
+        body:`<p>1811 年義大利科學家亞佛加厥（Amedeo Avogadro）提出假說，首次區分了「原子」與「分子」的概念，奠定化學計量學基礎。</p>
+<div class="callout">亞佛加厥數 Nₐ = 6.022 × 10²³ mol⁻¹，表示 1 莫耳任何物質所含的微粒數。</div>
+<h3>分子類型</h3><ul><li><strong>同核雙原子</strong>：H₂, O₂, N₂</li><li><strong>異核分子</strong>：H₂O, CO₂, NH₃</li><li><strong>有機分子</strong>：以碳鏈為骨架，如 CH₄、C₆H₆</li></ul>
+<div class="code-block">乙醇：C₂H₆O
+結構式：CH₃—CH₂—OH
+分子量：46.07 g/mol</div>`
+      },
+      {
+        id:'ion',icon:'⚡',bg:'rgba(251,191,36,.12)',
+        title:'離子',titleEn:'Ion',
+        proposer:'Faraday · 1834',brief:'原子或分子得失電子後形成的帶電粒子，陽離子失電子，陰離子得電子。',field:'電化學',
+        tags:['陽離子','陰離子','離子鍵','電解質','碳正離子'],
+        body:`<p>「離子」一詞由英國物理學家麥可·法拉第於 1834 年電解研究中命名，源自希臘語 ἰόν（行走者）。</p>
+<h3>離子種類</h3><ul><li><strong>陽離子（Cation, +）</strong>：Na⁺, Ca²⁺, H⁺</li><li><strong>陰離子（Anion, −）</strong>：Cl⁻, SO₄²⁻, OH⁻</li><li><strong>兩性離子</strong>：胺基酸在等電點時同時帶正負電</li></ul>
+<div class="callout">有機反應中，碳正離子（Carbocation, R⁺）是 SN1、E1 等反應的關鍵中間體。</div>
+<div class="code-block">NaCl(s) → Na⁺(aq) + Cl⁻(aq)
+在水中完全解離，導電性良好</div>`
+      },
+      {
+        id:'electron',icon:'🌀',bg:'rgba(167,139,250,.12)',
+        title:'電子',titleEn:'Electron',
+        proposer:'J.J. Thomson · 1897',brief:'帶負電的基本粒子，分布於原子核外，決定成鍵方式及化學反應活性。',field:'量子化學',
+        tags:['電子組態','Aufbau原理','Hund規則','σ鍵','π鍵'],
+        body:`<p>1897 年英國物理學家約瑟夫·湯姆森透過陰極射線管實驗發現電子，獲 1906 年諾貝爾物理獎。</p>
+<h3>填入規則</h3><ul><li><strong>Aufbau</strong>：能量由低到高依序填入</li><li><strong>Hund</strong>：同殼層先各填一個電子</li><li><strong>Pauli</strong>：每軌域最多 2 個自旋相反電子</li></ul>
+<div class="code-block">C（Z=6）：1s² 2s² 2p²  → 4 個價電子
+O（Z=8）：1s² 2s² 2p⁴ → 6 個價電子</div>
+<div class="callout">苯（C₆H₆）的 6 個 π 電子完全離域，形成芳香環，賦予特殊的共振穩定性。</div>`
+      },
+      {
+        id:'element',icon:'🧩',bg:'rgba(45,212,191,.12)',
+        title:'元素',titleEn:'Chemical Element',
+        proposer:'Robert Boyle · 1661',brief:'由相同原子序的原子構成的純物質，無法再分解，現已知 118 種。',field:'元素週期表',
+        tags:['CHON','週期表','族','週期','價電子'],
+        body:`<p>現代「元素」概念由羅伯特·波以耳於 1661 年奠基，1869 年門得列夫發表週期表，揭示元素性質的週期性規律。</p>
+<div class="callout">有機化學核心：碳（C）、氫（H）、氧（O）、氮（N）——合稱 CHON，構成了幾乎所有有機化合物。</div>
+<h3>有機化學關鍵元素</h3><ul><li><strong>C</strong>：四價，形成骨架</li><li><strong>H</strong>：一價，填充骨架</li><li><strong>O</strong>：二價，–OH、C=O、–O–</li><li><strong>N</strong>：三價，胺基、醯胺</li><li><strong>鹵素</strong>：一價，F, Cl, Br, I</li></ul>
+<div class="code-block">葡萄糖：C₆H₁₂O₆（僅 C, H, O）
+甘氨酸：C₂H₅NO₂（含 N）</div>`
+      },
+      {
+        id:'matter',icon:'🌡️',bg:'rgba(251,146,60,.12)',
+        title:'物質',titleEn:'Matter',
+        proposer:'Lavoisier · 1789',brief:'佔有空間且具質量的任何東西，分為純物質（元素、化合物）和混合物。',field:'物質分類',
+        tags:['純物質','混合物','化合物','三態','質量守恆'],
+        body:`<p>安東萬·拉瓦節以實驗系統分類物質，建立質量守恆定律，被譽為「現代化學之父」。</p>
+<div class="callout">質量守恆定律：在封閉系統中，化學反應前後物質的總質量保持不變。此定律推翻了「燃素說」。</div>
+<h3>物質分類</h3><ul><li><strong>純物質</strong>：元素（O₂, Cu）或化合物（H₂O, NaCl）</li><li><strong>均相混合物</strong>：鹽水、空氣</li><li><strong>非均相混合物</strong>：泥水、油水乳液</li></ul>`
+      },
+      {
+        id:'acid',icon:'🧪',bg:'rgba(248,113,113,.12)',
+        title:'酸鹼性',titleEn:'Acid & Base',
+        proposer:'Brønsted & Lowry · 1923',brief:'酸為質子供體，鹼為質子受體；pKa 值反映酸強度，影響有機反應機制。',field:'酸鹼理論',
+        tags:['pKa','共軛酸鹼對','路易斯酸鹼','親電試劑','親核試劑'],
+        body:`<p>酸鹼理論有三個主要模型：阿瑞尼士（1884）、布朗斯特-洛瑞（1923）與路易斯（1923）。有機化學最常用後兩者。</p>
+<div class="code-block">pKa 比較：
+  羧酸（RCOOH）：   4–5
+  苯酚（ArOH）：    10
+  醇（ROH）：       16–18
+  末端炔烴（RC≡CH）：25
+  烷烴（RH）：      50</div>
+<h3>路易斯定義</h3><ul><li><strong>路易斯酸</strong> = 親電試劑，接受電子對</li><li><strong>路易斯鹼</strong> = 親核試劑，提供電子對</li></ul>`
+      },
+      {
+        id:'redox',icon:'⚗️',bg:'rgba(96,165,250,.12)',
+        title:'氧化還原',titleEn:'Redox',
+        proposer:'Lavoisier · 1778',brief:'涉及電子轉移的反應，氧化為失去電子，還原為得到電子，有機合成的核心工具。',field:'電子轉移',
+        tags:['OIL RIG','氧化劑','還原劑','NaBH₄','LiAlH₄'],
+        body:`<p>現代氧化還原以電子轉移定義，有機化學中以氧化程度（C–H vs C–O 鍵數量）判斷。</p>
+<div class="callout">OIL RIG — Oxidation Is Loss（氧化是失去電子），Reduction Is Gain（還原是得到電子）</div>
+<div class="code-block">氧化程度低 → 高：
+烷烴 → 醇 → 醛/酮 → 羧酸 → CO₂
+R–H  → R–OH → R–CHO → RCOOH</div>
+<h3>常用試劑</h3><ul><li><strong>氧化</strong>：KMnO₄、CrO₃、PCC、m-CPBA</li><li><strong>還原</strong>：NaBH₄、LiAlH₄、H₂/Pd</li></ul>`
+      },
+      {
+        id:'compound',icon:'🔮',bg:'rgba(232,121,249,.12)',
+        title:'化合物',titleEn:'Compound',
+        proposer:'Proust · 1799',brief:'兩種或多種元素以固定比例化合的純物質，性質與組成元素截然不同。',field:'物質組成',
+        tags:['定比定律','有機化合物','無機化合物','有機金屬','格任亞試劑'],
+        body:`<p>普魯斯特於 1799 年提出定比定律：純化合物的組成元素之質量比恆定不變，確立了化合物的化學計量本質。</p>
+<div class="callout">目前已知化合物超過 1 億 6 千萬種，90% 以上為有機化合物。有機化合物的多樣性源自碳的四價特性。</div>
+<div class="code-block">定比定律：H₂O 中 H:O = 1:8（質量比）
+無論水的來源，比例永遠恆定</div>`
+      },
+      {
+        id:'equil',icon:'⚖️',bg:'rgba(163,230,53,.10)',
+        title:'化學平衡',titleEn:'Chemical Equilibrium',
+        proposer:'Guldberg & Waage · 1864',brief:'可逆反應中正逆反應速率相等的動態穩定狀態，勒夏特列原理預測平衡移動方向。',field:'動力學',
+        tags:['平衡常數K','質量作用定律','勒夏特列','Fischer酯化','可逆反應'],
+        body:`<p>古德貝爾格與瓦格於 1864 年提出質量作用定律，建立平衡常數 K 的概念。</p>
+<div class="code-block">aA + bB ⇌ cC + dD
+Kc = [C]ᶜ[D]ᵈ / [A]ᵃ[B]ᵇ
+K >> 1 → 偏向產物
+K << 1 → 偏向反應物</div>
+<h3>勒夏特列原理</h3><ul><li>增加反應物 → 平衡右移</li><li>升溫 → 平衡往吸熱方向</li><li>加壓 → 往分子數少的方向</li></ul>
+<div class="callout">Fischer 酯化（醇 + 羧酸 ⇌ 酯 + 水）透過去除水可推動平衡右移，提高酯的產率。</div>`
+      },
+    ];
+
+    const noms = [
+      {
+        id:'iupac',icon:'📋',bg:'rgba(163,230,53,.12)',
+        title:'IUPAC',en:'IUPAC Nomenclature',badge:'系統命名',
+        brief:'國際純化學與應用化學聯合會制定的全球統一命名系統，確保每個化合物有唯一名稱。',
+        tags:['母鏈選取','取代基','官能團字尾','E/Z','R/S'],
+        body:`<p>IUPAC 於 1919 年成立，命名委員會制定《有機化合物命名建議》，確保全球化學家以同一語言溝通。</p>
+<h3>四步驟命名法</h3><ul><li><strong>Step 1</strong>：選最長含主官能團碳鏈為母鏈</li><li><strong>Step 2</strong>：從使官能團位號最小的一端編號</li><li><strong>Step 3</strong>：依字母序列出取代基 + 位號</li><li><strong>Step 4</strong>：組合全名</li></ul>
+<div class="code-block">母鏈字首：
+1C meth-  2C eth-  3C prop-
+4C but-   5C pent- 6C hex-
+7C hept-  8C oct-  9C non- 10C dec-
+
+範例：
+CH₃CH(CH₃)CH₂CH₃  → 2-methylbutane
+CH₃CH₂CH(OH)CH₃   → butan-2-ol</div>
+<div class="callout">IUPAC 2013 建議：位號應緊接在它所描述的部分之前，如 butan-2-ol 而非 2-butanol。</div>`
+      },
+      {
+        id:'hc',icon:'⛓️',bg:'rgba(56,189,248,.12)',
+        title:'烴',en:'Hydrocarbons',badge:'基礎骨架',
+        brief:'僅由碳與氫組成的有機化合物，分為烷烴、烯烴、炔烴與芳香烴，是所有有機化合物的骨架。',
+        tags:['烷烴','烯烴','炔烴','芳香烴','DBE'],
+        body:`<h3>烷烴 Alkanes</h3><p>碳碳間全為 σ 單鍵，通式 CₙH₂ₙ₊₂，主要反應：自由基鹵化。</p>
+<div class="code-block">CH₄ 甲烷 · CH₃CH₃ 乙烷 · C₃H₈ 丙烷</div>
+<h3>烯烴 Alkenes</h3><p>含 C=C 雙鍵，通式 CₙH₂ₙ，主要反應：親電加成（Markovnikov 規則）。</p>
+<div class="code-block">CH₂=CH₂ 乙烯 · CH₃CH=CH₂ 丙烯</div>
+<h3>炔烴 Alkynes</h3><p>含 C≡C 三鍵，通式 CₙH₂ₙ₋₂，線形結構，末端炔烴具弱酸性（pKa ≈ 25）。</p>
+<h3>芳香烴 Arenes</h3><p>苯環具 6 個離域 π 電子，符合 Hückel 規則（4n+2 個 π 電子），進行親電芳香族取代（EAS）。</p>
+<div class="callout">DBE = (2C + 2 + N − H − X) / 2，苯（C₆H₆）DBE = 4（3 雙鍵 + 1 環）</div>`
+      },
+      {
+        id:'alc',icon:'🍶',bg:'rgba(251,191,36,.12)',
+        title:'醇',en:'Alcohols (-ol)',badge:'含氧官能團',
+        brief:'含羥基（–OH）的有機化合物，IUPAC 字尾 -ol，具氫鍵、可脫水、可被氧化。',
+        tags:['羥基 –OH','-ol 字尾','氫鍵','一級醇','二級醇'],
+        body:`<h3>分類</h3>
+<div class="code-block">1° 醇：RCH₂OH     乙醇 CH₃CH₂OH
+2° 醇：R₂CHOH     2-丙醇 (CH₃)₂CHOH
+3° 醇：R₃COH      2-甲基-2-丙醇 (CH₃)₃COH
+多元醇：乙二醇 HOCH₂CH₂OH（防凍劑）</div>
+<h3>化學性質</h3><ul><li><strong>氫鍵</strong>：C₁–C₃ 醇與水任意混溶，沸點高</li><li><strong>脫水</strong>：H₂SO₄/170°C → 烯烴；130°C → 醚</li><li><strong>氧化</strong>：1° → 醛（PCC）→ 羧酸；2° → 酮；3° 不氧化</li><li><strong>酯化</strong>：ROH + RCOOH ⇌ 酯 + H₂O</li></ul>
+<div class="callout">甲醇（CH₃OH）有毒，僅 10 mL 可能致失明；乙醇是人類幾千年最廣泛使用的有機化合物。</div>`
+      },
+      {
+        id:'eth',icon:'🔁',bg:'rgba(45,212,191,.12)',
+        title:'醚',en:'Ethers (alkoxy-)',badge:'含氧官能團',
+        brief:'含 C–O–C 連結的有機化合物，化學惰性高，是實驗室最常用的有機溶劑之一。',
+        tags:['C–O–C','alkoxy-','THF','環氧乙烷','冠醚'],
+        body:`<div class="code-block">命名：
+CH₃–O–CH₃       methoxymethane（二甲醚）
+CH₃CH₂–O–C₂H₅  ethoxyethane（二乙醚）</div>
+<h3>Williamson 醚合成</h3>
+<div class="code-block">R–O⁻Na⁺ + R'–X → R–O–R' + NaX
+（烷氧基負離子 + 一級鹵烷 → 醚）
+三級底物會發生 E2 消去，不適用</div>
+<h3>特殊醚類</h3><ul><li><strong>環氧乙烷</strong>：高張力三元環，可開環加成</li><li><strong>THF</strong>：最常用的質子惰性溶劑，bp 66°C</li><li><strong>冠醚</strong>：大環醚，可螯合金屬陽離子，用於相轉移催化</li></ul>`
+      },
+      {
+        id:'ald',icon:'🌸',bg:'rgba(248,113,113,.12)',
+        title:'醛',en:'Aldehydes (-al)',badge:'羰基化合物',
+        brief:'含醛基（–CHO）位於碳鏈末端，IUPAC 字尾 -al，易被弱氧化劑氧化，可進行銀鏡反應。',
+        tags:['醛基 –CHO','-al 字尾','親核加成','Tollens','銀鏡反應'],
+        body:`<div class="code-block">HCHO         甲醛（防腐劑，有毒）
+CH₃CHO       乙醛（乙醇代謝中間體）
+C₆H₅CHO     苯甲醛（杏仁香氣）</div>
+<h3>反應</h3><ul><li><strong>親核加成</strong>：與 HCN → 氰醇；與 Grignard → 2° 醇；NaBH₄ → 1° 醇</li><li><strong>氧化</strong>：Tollens 試劑（銀鏡反應）→ 羧酸；Fehling → Cu₂O 磚紅色沉澱</li><li><strong>羥醛縮合</strong>：α-H 被鹼奪取，形成 C–C 鍵</li></ul>
+<div class="callout">Tollens 試驗（銀鏡反應）：醛 + [Ag(NH₃)₂]⁺ → 銀鏡。酮不反應，是區分醛與酮的經典方法。</div>`
+      },
+      {
+        id:'ket',icon:'💊',bg:'rgba(167,139,250,.12)',
+        title:'酮',en:'Ketones (-one)',badge:'羰基化合物',
+        brief:'羰基連接兩個碳，IUPAC 字尾 -one，不被 Tollens 氧化，廣泛用作工業溶劑。',
+        tags:['-one 字尾','羰基 C=O','不被 Tollens 氧化','烯醇互變','丙酮'],
+        body:`<div class="code-block">CH₃COCH₃    丙酮（propan-2-one）— 最重要工業溶劑
+C₆H₅COCH₃  苯乙酮（Acetophenone）— 茉莉香氣</div>
+<h3>酮 vs 醛</h3><ul><li>酮<strong>無法被</strong> Tollens、Fehling、Benedict 氧化</li><li>NaBH₄ 可將酮還原為 2° 醇</li></ul>
+<h3>Keto-Enol 互變</h3>
+<div class="code-block">CH₃COCH₃ ⇌ CH₃C(OH)=CH₂
+（酮式 99.9%）    （烯醇式 0.1%）
+α-碳 pKa ≈ 20，是羥醛縮合的基礎</div>
+<div class="callout">人體在酮症（ketosis）時，肝臟將脂肪酸轉化為酮體（乙醯乙酸、丙酮等），作為葡萄糖的替代能量。</div>`
+      },
+      {
+        id:'ca',icon:'🍋',bg:'rgba(251,146,60,.12)',
+        title:'羧酸',en:'Carboxylic Acids (-oic acid)',badge:'羧基化合物',
+        brief:'含羧基（–COOH）的有機酸，pKa ≈ 4–5，是有機化合物中酸性最強的常見官能團。',
+        tags:['羧基 –COOH','-oic acid','pKa 4-5','Fischer酯化','脫羧'],
+        body:`<div class="code-block">HCOOH     甲酸（蜂螫，pKa=3.75）
+CH₃COOH   乙酸（醋，pKa=4.76）
+C₆H₅COOH  苯甲酸（防腐劑 E210）</div>
+<h3>化學性質</h3><ul><li><strong>酸性</strong>：比醇（pKa 16）強，RCOO⁻ 有共振穩定</li><li><strong>酯化</strong>：RCOOH + R'OH ⇌ RCOOR' + H₂O（酸催化）</li><li><strong>醯氯形成</strong>：+ SOCl₂ → RCOCl（活性更高，不可逆）</li></ul>
+<h3>衍生物活性</h3>
+<div class="code-block">醯鹵 > 酸酐 > 酯 > 醯胺
+（親核取代活性由高到低）</div>`
+      },
+      {
+        id:'am',icon:'🧬',bg:'rgba(96,165,250,.12)',
+        title:'胺',en:'Amines (-amine)',badge:'含氮化合物',
+        brief:'氨的有機衍生物，IUPAC 字尾 -amine，具鹼性與親核性，廣泛存在於生物體與藥物中。',
+        tags:['氨基 –NH₂','-amine 字尾','鹼性','重氮化','生物鹼'],
+        body:`<div class="code-block">1° 胺：CH₃NH₂  methanamine
+2° 胺：(CH₃)₂NH dimethylamine
+3° 胺：(CH₃)₃N  trimethylamine（魚腥味）
+芳香胺：C₆H₅NH₂ aniline（苯胺）</div>
+<h3>化學性質</h3><ul><li><strong>鹼性</strong>：烷胺 pKb ≈ 3–4；芳香胺 pKb ≈ 9（共振弱化）</li><li><strong>親核性</strong>：+ 醯氯 → 醯胺；+ 環氧乙烷 → 胺醇</li><li><strong>重氮化</strong>：ArNH₂ + NaNO₂/HCl, 0–5°C → ArN₂⁺（重氮鹽）</li></ul>
+<div class="callout">生物鹼如嗎啡、咖啡因、奎寧、尼古丁皆含氮環，在天然藥物化學中至關重要。</div>
+<h3>胺基酸與蛋白質</h3><p>20 種標準胺基酸含 –NH₂ 和 –COOH，透過肽鍵（–CO–NH–）聚合成多肽鏈，折疊成蛋白質。</p>`
+      },
+    ];
+
+    return { tab, detail, q, form, sent, filtered, concepts, noms, goTab, openDetail, closeDetail, send };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
